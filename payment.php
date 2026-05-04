@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Payment - Smart Health</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #eef5ff 0%, #dbe9ff 100%); }
+        .payment-card { border-radius: 24px; box-shadow: 0 25px 50px rgba(11,61,145,0.12); border: none; }
+        .btn-primary { background: #0b3d91; border: none; }
+    </style>
+</head>
+<body class="py-5">
+    <?php
+    include 'db.php';
+    if (!isset($_SESSION['user_id'])) {
+        header('Location: login.php');
+        exit;
+    }
+    $user_id = $_SESSION['user_id'];
+
+    // Get the latest appointment for payment
+    $stmt = $pdo->prepare("SELECT id, specialist FROM appointments WHERE user_id = ? AND status = 'booked' ORDER BY date_time DESC LIMIT 1");
+    $stmt->execute([$user_id]);
+    $appointment = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$appointment) {
+        echo '<div class="container text-center py-5"><h3>No pending appointment found for payment.</h3><a href="dashboard.php" class="btn btn-primary">Back to Dashboard</a></div>';
+        exit;
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['pay'])) {
+        // Simulate payment processing
+        $amount = 29.99;
+        $stmt = $pdo->prepare("INSERT INTO payments (appointment_id, amount, status, payment_method) VALUES (?, ?, 'completed', 'Demo Payment')");
+        $stmt->execute([$appointment['id'], $amount]);
+
+        // Update appointment status
+        $stmt = $pdo->prepare("UPDATE appointments SET status = 'completed' WHERE id = ?");
+        $stmt->execute([$appointment['id']]);
+
+        echo '<div class="container text-center py-5"><h3>Payment Successful!</h3><p>Consultation confirmed. Our team will contact you shortly.</p><a href="dashboard.php" class="btn btn-primary">Back to Dashboard</a></div>';
+        exit;
+    }
+    ?>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="card payment-card shadow-lg">
+                    <div class="card-body p-5 text-center">
+                        <i class="fas fa-credit-card fa-4x text-primary mb-4"></i>
+                        <h2 class="fw-bold">Secure Payment</h2>
+                        <p class="lead text-muted mb-2">Consultation Fee: $29.99</p>
+                        <p class="text-muted mb-4">Specialist: <?php echo htmlspecialchars($appointment['specialist']); ?></p>
+                        <form method="post">
+                            <div class="mb-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="terms" required>
+                                    <label class="form-check-label small" for="terms">I agree to terms &amp; conditions</label>
+                                </div>
+                            </div>
+                            <button type="submit" name="pay" class="btn btn-primary btn-lg mt-2 w-100">
+                                Pay $29.99
+                            </button>
+                        </form>
+                        <a href="dashboard.php" class="btn btn-outline-secondary w-100 mt-4">Cancel</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
